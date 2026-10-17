@@ -148,16 +148,12 @@ function M.find_battery()
 end
 
 function M.find_executable(executable_name)
-	local handle = io.popen("command -v " .. executable_name)
-	if not handle then
-		return nil
-	end
-	local path = handle:read("*l")
+	local path = (os.getenv("PATH") or ""):gsub("~", os.getenv("HOME") or "")
+	local handle = io.popen("PATH=" .. string.format("%q", path) .. " command -v " .. executable_name)
+	if not handle then return nil end
+	local executable = handle:read("*l")
 	handle:close()
-	if not path or path == "" then
-		return nil
-	end
-	return path:gsub("\n", "")
+	return executable ~= "" and executable or nil
 end
 
 return M
