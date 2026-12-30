@@ -71,7 +71,7 @@ local function update_widget()
 		end
 
 		if not charge or not status or status == "" then
-			battery_text:set_text("BAT n/a | ")
+			battery_text:set_text("")
 			return
 		end
 
@@ -80,7 +80,7 @@ local function update_widget()
 	end)
 
 	if not ok then
-		battery_text:set_text("BAT n/a | ")
+		battery_text:set_text("")
 	end
 end
 

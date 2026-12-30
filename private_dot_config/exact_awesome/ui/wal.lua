@@ -6,6 +6,7 @@ local M = {}
 local wal_cache_dir = (os.getenv("XDG_CACHE_HOME") or (os.getenv("HOME") .. "/.cache")) .. "/wal"
 local palette_cache_dir = wal_cache_dir .. "/awesome-palettes"
 local color_cache = {}
+local missing_wal_notified = false
 
 local function file_text(path)
 	local file = io.open(path, "r")
@@ -48,12 +49,15 @@ end
 function M.apply(wallpaper)
 	local wal_command = helpers.find_executable("wal")
 	if not wal_command or not gfs.file_readable(wal_command) then
-		naughty.notify({
-			title = "Theme application failed",
-			text = "wal executable not found",
-			urgency = "critical",
-			timeout = 5,
-		})
+		if not missing_wal_notified then
+			naughty.notify({
+				title = "Theme application failed",
+				text = "wal executable not found",
+				urgency = "critical",
+				timeout = 5,
+			})
+			missing_wal_notified = true
+		end
 		return false
 	end
 

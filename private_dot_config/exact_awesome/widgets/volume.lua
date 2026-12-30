@@ -8,6 +8,7 @@ local helpers = require("helpers")
 local widget = helpers.new_text_widget()
 local current_notification
 local refresh_pending = false
+local subscribe_running = false
 
 local function notify(volume, muted)
 	local msg = muted and "Muted" or volume .. "%"
@@ -20,27 +21,37 @@ local function notify(volume, muted)
 	})
 end
 
-local function refresh()
+local function refresh(opts)
+	opts = opts or {}
 	awful.spawn.easy_async_with_shell(
-		"pactl get-sink-mute @DEFAULT_SINK@ 2>/dev/null | awk '{print $2}'; "
-			.. "pactl get-sink-volume @DEFAULT_SINK@ 2>/dev/null | awk 'NR==1 {print $5}'",
+		"pactl get-sink-mute @DEFAULT_SINK@ 2>/dev/null | awk '{print \"MUTE=\"$2}'; "
+			.. "pactl get-sink-volume @DEFAULT_SINK@ 2>/dev/null | awk 'NR==1 {print \"VOL=\"$5}'",
 		function(stdout)
-			local lines = {}
+			local muted, vol = nil, nil
 			for line in (stdout or ""):gmatch("[^\r\n]+") do
-				lines[#lines + 1] = line
+				local m = line:match("^MUTE=(%S+)")
+				local v = line:match("^VOL=(%d+)%%?")
+				if m then
+					muted = m
+				end
+				if v then
+					vol = v
+				end
 			end
-			local muted = lines[1] and lines[1]:match("%S+") or nil
-			local volume = lines[2] and lines[2]:match("(%d+%%?)") or nil
 
 			if muted == "yes" then
 				widget:set_text("♪0% | ")
+				if opts.notify then
+					notify(0, true)
+				end
 				return
 			end
-			if muted == "no" and volume then
-				if not volume:find("%%") then
-					volume = volume .. "%"
+
+			if muted == "no" and vol then
+				widget:set_text(string.format("♪%s%% | ", vol))
+				if opts.notify then
+					notify(vol, false)
 				end
-				widget:set_text(string.format("♪%s | ", volume))
 				return
 			end
 
@@ -73,42 +84,20 @@ local function change(step)
 				widget:set_text("♪n/a | ")
 				return
 			end
-			refresh()
-			awful.spawn.easy_async_with_shell(
-				"pactl get-sink-volume @DEFAULT_SINK@ 2>/dev/null | awk 'NR==1 {print $5}'",
-				function(stdout)
-					local volume = (stdout or ""):match("(%d+)")
-					if volume then
-						notify(volume, false)
-					end
-				end
-			)
+			refresh({ notify = true })
 		end
 	)
 end
 
 local function toggle_mute()
 	awful.spawn.easy_async_with_shell(
-		"pactl set-sink-mute @DEFAULT_SINK@ toggle >/dev/null 2>&1; pactl get-sink-mute @DEFAULT_SINK@ 2>/dev/null | awk '{print $2}'",
-		function(stdout)
-			local muted = (stdout or ""):match("%S+")
-			if muted == "yes" then
-				widget:set_text("♪0% | ")
-				notify(0, true)
-			elseif muted == "no" then
-				refresh()
-				awful.spawn.easy_async_with_shell(
-					"pactl get-sink-volume @DEFAULT_SINK@ 2>/dev/null | awk 'NR==1 {print $5}'",
-					function(vol)
-						local volume = (vol or ""):match("(%d+)")
-						if volume then
-							notify(volume, false)
-						end
-					end
-				)
-			else
+		"pactl set-sink-mute @DEFAULT_SINK@ toggle >/dev/null 2>&1",
+		function(_, _, _, exit_code)
+			if exit_code ~= 0 then
 				widget:set_text("♪n/a | ")
+				return
 			end
+			refresh({ notify = true })
 		end
 	)
 end
@@ -118,7 +107,11 @@ widget:buttons(gears.table.join(awful.button({}, 1, function()
 end)))
 
 local function start_subscribe()
-	local ok, _ = pcall(function()
+	if subscribe_running then
+		return
+	end
+	subscribe_running = true
+	local ok, err = pcall(function()
 		awful.spawn.with_line_callback("pactl subscribe", {
 			stdout = function(line)
 				if line and (line:match("sink") or line:match("server")) then
@@ -126,12 +119,27 @@ local function start_subscribe()
 				end
 			end,
 			exit = function()
-				-- no tight restart loop; manual actions still refresh
+				subscribe_running = false
+				gears.timer({
+					timeout = 5,
+					autostart = true,
+					single_shot = true,
+					callback = function()
+						refresh()
+						start_subscribe()
+					end,
+				})
 			end,
 		})
 	end)
 	if not ok then
-		refresh()
+		subscribe_running = false
+		gears.timer({
+			timeout = 5,
+			autostart = true,
+			single_shot = true,
+			callback = start_subscribe,
+		})
 	end
 end
 
