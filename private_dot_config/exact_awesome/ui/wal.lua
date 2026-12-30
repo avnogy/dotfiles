@@ -47,17 +47,17 @@ end
 
 function M.apply(wallpaper)
 	local wal_command = helpers.find_executable("wal")
-		or naughty.notify({
+	if not wal_command or not gfs.file_readable(wal_command) then
+		naughty.notify({
 			title = "Theme application failed",
 			text = "wal executable not found",
 			urgency = "critical",
 			timeout = 5,
 		})
-	if not gfs.file_readable(wal_command) then
 		return false
 	end
 
-	if not gfs.file_readable(wallpaper) then
+	if not wallpaper or not gfs.file_readable(wallpaper) then
 		return false
 	end
 

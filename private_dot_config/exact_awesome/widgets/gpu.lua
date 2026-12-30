@@ -84,13 +84,19 @@ local function read_usage()
 end
 
 local function update()
-	local usage = read_usage()
-	if not usage then
-		widget:set_text("")
-		return
-	end
+	local ok, _ = pcall(function()
+		local usage = read_usage()
+		if usage == nil then
+			widget:set_text("")
+			return
+		end
 
-	widget:set_text(string.format("GPU %d%% | ", usage))
+		widget:set_text(string.format("GPU %d%% | ", usage))
+	end)
+
+	if not ok then
+		widget:set_text("")
+	end
 end
 
 widget:buttons(gears.table.join(awful.button({}, 1, function()

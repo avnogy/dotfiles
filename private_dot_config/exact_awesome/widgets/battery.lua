@@ -62,20 +62,26 @@ if not battery_path then
 end
 
 local function update_widget()
-	local charge = helpers.read_number(battery_path .. "/capacity")
-	local status = helpers.read_all(battery_path .. "/status")
+	local ok, _ = pcall(function()
+		local charge = helpers.read_number(battery_path .. "/capacity")
+		local status = helpers.read_all(battery_path .. "/status")
 
-	if status then
-		status = status:match("^%s*(.-)%s*$")
+		if status then
+			status = status:match("^%s*(.-)%s*$")
+		end
+
+		if not charge or not status or status == "" then
+			battery_text:set_text("BAT n/a | ")
+			return
+		end
+
+		battery_text:set_text(string.format("BAT %s %d%% %s | ", state_symbol(status), charge, extract_time(status)))
+		maybe_warn_battery_low(charge, status)
+	end)
+
+	if not ok then
+		battery_text:set_text("BAT n/a | ")
 	end
-
-	if not charge or not status or status == "" then
-		battery_text:set_text("")
-		return
-	end
-
-	battery_text:set_text(string.format("BAT %s %d%% %s | ", state_symbol(status), charge, extract_time(status)))
-	maybe_warn_battery_low(charge, status)
 end
 
 gears.timer({

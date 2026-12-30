@@ -11,11 +11,9 @@ local battery_widget = require("widgets.battery")
 local network_widget = require("widgets.network")
 local volume = require("widgets.volume")
 local volume_widget = volume.widget
-local home_widget = require("widgets.home")
 local ram_widget = require("widgets.ram")
 local gpu_widget = require("widgets.gpu")
 local cpu_widget = require("widgets.cpu")
-local battery_widget = require("widgets.battery")
 
 local mytextclock = helpers.new_text_widget(wibox.widget.textclock("%F %T ", 1))
 
