@@ -69,11 +69,12 @@ widget:buttons(gears.table.join(awful.button({}, 1, function()
 	awful.spawn({ consts.terminal, "-e", "pulsemixer" })
 end)))
 
-local function start_subscribe()
+local start_subscribe
+start_subscribe = function()
 	if subscribe_running then return end
 	subscribe_running = true
-	local ok = pcall(function()
-		awful.spawn.with_line_callback("pactl subscribe", {
+	local ok, pid = pcall(function()
+		return awful.spawn.with_line_callback("pactl subscribe", {
 			stdout = function(line)
 				if line and (line:match("sink") or line:match("server")) then refresh_debounced() end
 			end,
@@ -83,7 +84,7 @@ local function start_subscribe()
 			end,
 		})
 	end)
-	if not ok then
+	if not ok or type(pid) == "string" then
 		subscribe_running = false
 		gears.timer.start_new(5, function() start_subscribe(); return false end)
 	end
