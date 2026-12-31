@@ -57,8 +57,8 @@ local function update()
 		end
 		if rx and tx then
 			if prev_rx and prev_tx and rx >= prev_rx and tx >= prev_tx then
-				rx_text = "↓ " .. helpers.fmt_human(rx - prev_rx, 1024)
-				tx_text = "↑ " .. helpers.fmt_human(tx - prev_tx, 1024)
+				rx_text = "↓ " .. helpers.fmt_human((rx - prev_rx) / 5, 1024)
+				tx_text = "↑ " .. helpers.fmt_human((tx - prev_tx) / 5, 1024)
 			end
 			prev_rx, prev_tx = rx, tx
 		else
@@ -78,5 +78,5 @@ widget:buttons(gears.table.join(awful.button({}, 1, function()
 	awful.spawn(consts.terminal .. " -e bash -c 'impala'")
 end)))
 
-gears.timer({ timeout = 1, autostart = true, call_now = true, callback = update })
+gears.timer({ timeout = 5, autostart = true, call_now = true, callback = update })
 return widget
