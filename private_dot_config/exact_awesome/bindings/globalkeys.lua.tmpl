@@ -24,6 +24,7 @@ local globalkeys = gears.table.join(
 	awful.key({ consts.modkey }, "Left", awful.tag.viewprev, { description = "view previous", group = "tag" }),
 	awful.key({ consts.modkey }, "Right", awful.tag.viewnext, { description = "view next", group = "tag" }),
 	awful.key({ consts.modkey }, "Escape", awful.tag.history.restore, { description = "go back", group = "tag" }),
+	awful.key({ consts.modkey, "Shift" }, "Escape", awesome.restart, { description = "reload awesome", group = "awesome" }),
 
 	awful.key({ consts.modkey }, "j", function()
 		awful.client.focus.byidx(1)
