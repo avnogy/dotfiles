@@ -39,6 +39,12 @@ function M.choose()
 				end,
 			},
 			{
+				text = "reload awesome",
+				action = function()
+					awesome.restart()
+				end,
+			},
+			{
 				text = "leave awesome",
 				action = function()
 					awesome.quit()
